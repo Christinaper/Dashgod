@@ -1,0 +1,13 @@
+.shell { display:flex; flex-direction:column; width:100vw; height:100vh; background:var(--bg0); border:1px solid var(--line2); overflow:hidden; }
+.titleBar { height:32px; display:flex; align-items:center; padding:0 12px; background:var(--bg1); border-bottom:1px solid var(--line); cursor:grab; flex-shrink:0; }
+.titleBar:active { cursor:grabbing; }
+.title { font-size:10px; color:var(--dim); letter-spacing:.12em; flex:1; }
+.winBtns { display:flex; gap:6px; }
+.winBtn { background:none; border:none; color:var(--muted); font-size:14px; cursor:pointer; padding:0 4px; line-height:1; }
+.winBtn:hover { color:var(--text); }
+.layout { display:grid; grid-template-columns:280px 1fr; flex:1; overflow:hidden; }
+.leftCol { display:grid; grid-template-rows:auto 1fr 160px; border-right:1px solid var(--line); overflow:hidden; }
+.sysSlot  { border-bottom:1px solid var(--line); overflow:hidden; }
+.taskSlot { overflow:hidden; }
+.logSlot  { overflow:hidden; border-top:1px solid var(--line); }
+.rightCol { overflow:hidden; background:var(--bg1); }

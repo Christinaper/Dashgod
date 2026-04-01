@@ -1,0 +1,52 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.clock {
+  font-size: 22px;
+  font-weight: 300;
+  color: var(--bright);
+  letter-spacing: .06em;
+  padding: 14px 10px 10px;
+  border-bottom: var(--panel-border);
+}
+
+.metric {
+  padding: 10px 10px 8px;
+  border-bottom: var(--panel-border);
+}
+
+.metricRow {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 11px;
+}
+
+.barTrack {
+  height: 3px;
+  background: var(--bg3);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+
+.barFill {
+  height: 3px;
+  border-radius: 2px;
+  transition: width .6s ease;
+}
+
+.barSub {
+  font-size: 9px;
+  color: var(--dim);
+}
+
+.placeholder {
+  font-size: 9px;
+  color: var(--dim);
+  font-style: italic;
+}

@@ -1,106 +1,134 @@
 // src/hooks/useTauri.ts
-// Wraps all Tauri API calls. Falls back to mock data when running in browser
-// (vite dev without tauri), so you can develop the UI standalone.
+import { useEffect, useRef, useState, useCallback } from "react";
 
-import { useEffect, useRef, useState } from "react";
-
-const IS_TAURI = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+export const IS_TAURI =
+  typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 // ── types ─────────────────────────────────────────────────────────────────────
 
 export interface SysStats {
-  cpu_usage: number;
-  mem_used_gb: number;
+  cpu_usage:    number;
+  mem_used_gb:  number;
   mem_total_gb: number;
-  mem_pct: number;
-  timestamp: string;
+  mem_pct:      number;
+  timestamp:    string;
 }
 
 export interface AgentMessage {
-  role: "user" | "assistant";
+  role:    "user" | "assistant";
   content: string;
 }
 
-// ── mock data for browser dev ─────────────────────────────────────────────────
+export type Provider = "anthropic" | "openai" | "ollama" | "custom";
+
+export interface AgentConfigView {
+  provider:   Provider;
+  model:      string;
+  base_url:   string;
+  system:     string;
+  max_tokens: number;
+  has_key:    boolean;
+}
+
+export interface AgentConfigUpdate {
+  provider:   Provider;
+  model:      string;
+  api_key:    string;
+  base_url:   string;
+  system:     string;
+  max_tokens: number;
+}
+
+// ── mock helpers ──────────────────────────────────────────────────────────────
 
 function mockStats(): SysStats {
-  const now = new Date();
   return {
-    cpu_usage: 20 + Math.random() * 40,
-    mem_used_gb: 8 + Math.random() * 4,
+    cpu_usage:    20 + Math.random() * 40,
+    mem_used_gb:  8  + Math.random() * 4,
     mem_total_gb: 16,
-    mem_pct: 50 + Math.random() * 25,
-    timestamp: now.toTimeString().slice(0, 8),
+    mem_pct:      50 + Math.random() * 25,
+    timestamp:    new Date().toTimeString().slice(0, 8),
   };
 }
 
+const DEFAULT_CFG: AgentConfigView = {
+  provider:   "anthropic",
+  model:      "claude-sonnet-4-5",
+  base_url:   "",
+  system:     "You are a helpful assistant in a desktop dashboard. Be concise.",
+  max_tokens: 1024,
+  has_key:    false,
+};
+
 // ── useSysStats ───────────────────────────────────────────────────────────────
 
-export function useSysStats() {
+export function useSysStats(): SysStats {
   const [stats, setStats] = useState<SysStats>(mockStats());
-
   useEffect(() => {
     if (!IS_TAURI) {
       const id = setInterval(() => setStats(mockStats()), 1000);
       return () => clearInterval(id);
     }
-    // Tauri path
-    let unlisten: (() => void) | null = null;
+    let off: (() => void) | null = null;
     (async () => {
       const { listen } = await import("@tauri-apps/api/event");
-      unlisten = await listen<SysStats>("sys://stats", (e) => setStats(e.payload));
+      off = await listen<SysStats>("sys://stats", (e) => setStats(e.payload));
     })();
-    return () => { unlisten?.(); };
+    return () => { off?.(); };
   }, []);
-
   return stats;
 }
 
-// ── useAgent ─────────────────────────────────────────────────────────────────
+// ── useAgent ──────────────────────────────────────────────────────────────────
 
 export function useAgent() {
-  const [messages, setMessages] = useState<AgentMessage[]>([]);
-  const [streaming, setStreaming] = useState(false);
+  const [messages,     setMessages]     = useState<AgentMessage[]>([]);
+  const [streaming,    setStreaming]     = useState(false);
   const [streamBuffer, setStreamBuffer] = useState("");
-  const unlistenRef = useRef<(() => void) | null>(null);
+  const [error,        setError]        = useState<string | null>(null);
+  const offRef = useRef<(() => void) | null>(null);
 
-  const send = async (userText: string) => {
+  const send = useCallback(async (userText: string) => {
     if (streaming || !userText.trim()) return;
-
-    const userMsg: AgentMessage = { role: "user", content: userText };
-    const nextMsgs = [...messages, userMsg];
-    setMessages(nextMsgs);
+    setError(null);
+    const history: AgentMessage[] = [
+      ...messages,
+      { role: "user", content: userText },
+    ];
+    setMessages(history);
     setStreaming(true);
     setStreamBuffer("");
 
     if (!IS_TAURI) {
-      // Browser mock: stream a fake reply word by word
-      const reply = `[ browser mock ] You said: "${userText}". In Tauri mode this calls the agent_chat Rust command, which streams tokens via the agent://token event.`;
+      // browser mock — simulates token stream
+      const reply =
+        `[browser mock] You said: "${userText.slice(0, 60)}"\n\n` +
+        `In Tauri mode this calls agent_chat → Rust → your configured LLM provider.\n` +
+        `Open Settings (⚙) to choose provider and enter your API key.`;
       let buf = "";
-      for (const word of reply.split(" ")) {
-        await new Promise((r) => setTimeout(r, 40));
-        buf += (buf ? " " : "") + word;
+      for (const ch of reply) {
+        await new Promise((r) => setTimeout(r, 10));
+        buf += ch;
         setStreamBuffer(buf);
       }
-      setMessages([...nextMsgs, { role: "assistant", content: buf }]);
+      setMessages([...history, { role: "assistant", content: buf }]);
       setStreamBuffer("");
       setStreaming(false);
       return;
     }
 
-    // Tauri path
     const { invoke } = await import("@tauri-apps/api/core");
-    const { listen } = await import("@tauri-apps/api/event");
+    const { listen  } = await import("@tauri-apps/api/event");
 
     let buf = "";
-    unlistenRef.current = await listen<{ token: string; done: boolean }>(
+    offRef.current = await listen<{ token: string; done: boolean }>(
       "agent://token",
       (e) => {
         if (e.payload.done) {
-          setMessages((prev) => [...prev, { role: "assistant", content: buf }]);
+          setMessages((p) => [...p, { role: "assistant", content: buf }]);
           setStreamBuffer("");
           setStreaming(false);
-          unlistenRef.current?.();
+          offRef.current?.();
         } else {
           buf += e.payload.token;
           setStreamBuffer(buf);
@@ -109,36 +137,63 @@ export function useAgent() {
     );
 
     try {
-      await invoke("agent_chat", { request: { messages: nextMsgs } });
+      await invoke("agent_chat", { request: { messages: history } });
     } catch (err) {
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", content: `error: ${String(err)}` },
-      ]);
+      const msg = String(err);
+      setError(msg);
+      setMessages((p) => [...p, { role: "assistant", content: `⚠ ${msg}` }]);
       setStreaming(false);
-      unlistenRef.current?.();
+      offRef.current?.();
     }
-  };
+  }, [messages, streaming]);
 
-  return { messages, streaming, streamBuffer, send };
+  const clear = useCallback(() => {
+    setMessages([]); setStreamBuffer(""); setError(null);
+  }, []);
+
+  return { messages, streaming, streamBuffer, error, send, clear };
 }
 
-// ── window controls ───────────────────────────────────────────────────────────
+// ── useConfig ─────────────────────────────────────────────────────────────────
 
-export async function closeWindow() {
+export function useConfig() {
+  const [config,  setConfig]  = useState<AgentConfigView>(DEFAULT_CFG);
+  const [saving,  setSaving]  = useState(false);
+  const [saved,   setSaved]   = useState(false);
+
+  const fetch = useCallback(async () => {
+    if (!IS_TAURI) return;
+    const { invoke } = await import("@tauri-apps/api/core");
+    const cfg = await invoke<AgentConfigView>("get_config");
+    setConfig(cfg);
+  }, []);
+
+  useEffect(() => { fetch(); }, [fetch]);
+
+  const save = useCallback(async (u: AgentConfigUpdate) => {
+    setSaving(true);
+    if (IS_TAURI) {
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke("save_config", { update: u });
+      await fetch();
+    } else {
+      setConfig({ ...u, has_key: u.api_key.length > 0 });
+    }
+    setSaving(false);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2200);
+  }, [fetch]);
+
+  return { config, saving, saved, save };
+}
+
+// ── window ────────────────────────────────────────────────────────────────────
+
+async function inv(cmd: string) {
   if (!IS_TAURI) return;
   const { invoke } = await import("@tauri-apps/api/core");
-  await invoke("close_window");
+  await invoke(cmd);
 }
-
-export async function minimizeWindow() {
-  if (!IS_TAURI) return;
-  const { invoke } = await import("@tauri-apps/api/core");
-  await invoke("minimize_window");
-}
-
-export async function dragWindow() {
-  if (!IS_TAURI) return;
-  const { invoke } = await import("@tauri-apps/api/core");
-  await invoke("drag_window");
-}
+export const closeWindow    = () => inv("close_window");
+export const minimizeWindow = () => inv("minimize_window");
+export const dragWindow     = () => inv("drag_window");

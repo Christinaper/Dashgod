@@ -5,7 +5,11 @@ import SettingsPanel from "./SettingsPanel";
 import { useAgent, useConfig } from "../hooks/useTauri";
 import styles from "./AgentPanel.module.css";
 
-export default function AgentPanel() {
+interface Props {
+  onMascotStateChange?: (s: MascotState) => void;
+}
+
+export default function AgentPanel({onMascotStateChange}: Props) {
   const { messages, streaming, streamBuffer, error, send, clear } = useAgent();
   const { config } = useConfig();
 
@@ -29,6 +33,11 @@ export default function AgentPanel() {
   useEffect(() => {
     if (chatOpen) setTimeout(() => inputRef.current?.focus(), 60);
   }, [chatOpen]);
+
+  // 在 mascotState 变化时通知父层：
+  useEffect(() => {
+    onMascotStateChange?.(mascotState);
+  }, [mascotState]);
 
   const handleSend = () => {
     if (!input.trim() || streaming) return;

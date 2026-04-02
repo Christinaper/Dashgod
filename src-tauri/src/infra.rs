@@ -17,6 +17,7 @@ pub struct ClashStatus {
     pub upload_mb:    f64,
     pub download_mb:  f64,
     pub active_proxy: String,
+    pub error: Option<String>,
 }
 
 #[derive(Clone, Serialize, Debug)]
@@ -82,7 +83,7 @@ pub async fn poll_clash(port: u16, secret: Option<&str>) -> ClashStatus {
         .and_then(|v| v["now"].as_str().map(|s| s.to_string()))
         .unwrap_or_else(|| "—".into());
 
-    ClashStatus { reachable, connections, upload_mb, download_mb, active_proxy }
+    ClashStatus { reachable, connections, upload_mb, download_mb, active_proxy, error:None }
 }
 
 // ── WSL2 services ─────────────────────────────────────────────────────────────

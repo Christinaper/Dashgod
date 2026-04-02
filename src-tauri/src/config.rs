@@ -22,7 +22,7 @@ impl Default for InfraConfig {
             clash_port:   7897,
             clash_secret: None,
             watch_roots:  vec![],
-            bot_log_path: None,
+            bot_log_path: Some(String::from("/home/saki/projects/Agent_Bot/bot.log")),
             wsl_services: vec![
                 ("discord-bot".into(), "python.*bot".into()),
             ],

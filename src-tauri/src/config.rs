@@ -8,14 +8,42 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct InfraConfig {
+    pub clash_port:   u16,
+    pub clash_secret: Option<String>,
+    pub watch_roots:  Vec<String>,           // dirs to scan for git repos
+    pub bot_log_path: Option<String>,        // WSL path to Discord bot log
+    pub wsl_services: Vec<(String, String)>, // (display_name, grep_pattern)
+}
+
+impl Default for InfraConfig {
+    fn default() -> Self {
+        Self {
+            clash_port:   7897,
+            clash_secret: None,
+            watch_roots:  vec![],
+            bot_log_path: None,
+            wsl_services: vec![
+                ("discord-bot".into(), "python.*bot".into()),
+            ],
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DashConfig {
     pub agent:   AgentConfig,
+    pub infra:   InfraConfig,
     pub version: u32,
 }
 
 impl Default for DashConfig {
     fn default() -> Self {
-        Self { agent: AgentConfig::default(), version: 1 }
+        Self {
+            agent:   AgentConfig::default(),
+            infra:   InfraConfig::default(),
+            version: 1,
+        }
     }
 }
 

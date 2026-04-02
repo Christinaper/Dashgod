@@ -1,0 +1,54 @@
+.root { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--bg2);
+  font-size: 11px;
+}
+.subrow {
+  display: flex;
+  gap: 12px;
+  padding: 0 10px 5px 22px;
+  font-size: 9px;
+  border-bottom: 1px solid var(--bg2);
+}
+.dot   { font-size: 7px; flex-shrink: 0; }
+.label { color: var(--muted); width: 90px; flex-shrink: 0; }
+.value { color: var(--sub); flex: 1; }
+.dim   { color: var(--dim); }
+
+.logSection { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+.logToggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--bg2);
+  color: var(--dim);
+  font-family: var(--font);
+  font-size: 10px;
+  padding: 5px 10px;
+  cursor: pointer;
+  text-align: left;
+  letter-spacing: .04em;
+}
+.logToggle:hover { color: var(--sub); }
+.logCount { margin-left: auto; color: var(--dim); font-size: 9px; }
+
+.logLines {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 8px;
+}
+.logLine {
+  font-size: 9px;
+  color: var(--dim);
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-break: break-all;
+}

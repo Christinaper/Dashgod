@@ -3,7 +3,7 @@ import { useState } from "react";
 import SysPanel      from "./components/SysPanel";
 import TaskPanel     from "./components/TaskPanel";
 import InfraPanel    from "./components/InfraPanel";
-import ActivityPanel from "./components/ActivityPanel";
+import ActivitySummary from "./components/ActivitySummary";
 import AgentPanel    from "./components/AgentPanel";
 import AsciiMascot, { MascotState } from "./components/AsciiMascot";
 import { useSysStats, closeWindow, minimizeWindow, dragWindow } from "./hooks/useTauri";
@@ -12,6 +12,7 @@ import styles from "./App.module.css";
 export default function App() {
   const stats                       = useSysStats();
   const [mascotState, setMascotState] = useState<MascotState>("idle");
+  // const [tasks, setTasks] = useState<Task[]>(loadTasks());
 
   return (
     <div className={styles.shell}>
@@ -56,7 +57,7 @@ export default function App() {
 
           {/* row 3: today activity stream */}
           <div className={styles.slot}>
-            <ActivityPanel />
+            <ActivitySummary />
           </div>
 
         </div>

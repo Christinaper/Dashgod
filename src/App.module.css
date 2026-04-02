@@ -1,13 +1,103 @@
-.shell { display:flex; flex-direction:column; width:100vw; height:100vh; background:var(--bg0); border:1px solid var(--line2); overflow:hidden; }
-.titleBar { height:32px; display:flex; align-items:center; padding:0 12px; background:var(--bg1); border-bottom:1px solid var(--line); cursor:grab; flex-shrink:0; }
-.titleBar:active { cursor:grabbing; }
-.title { font-size:10px; color:var(--dim); letter-spacing:.12em; flex:1; }
-.winBtns { display:flex; gap:6px; }
-.winBtn { background:none; border:none; color:var(--muted); font-size:14px; cursor:pointer; padding:0 4px; line-height:1; }
-.winBtn:hover { color:var(--text); }
-.layout { display:grid; grid-template-columns:280px 1fr; flex:1; overflow:hidden; }
-.leftCol { display:grid; grid-template-rows:auto 1fr 160px; border-right:1px solid var(--line); overflow:hidden; }
-.sysSlot  { border-bottom:1px solid var(--line); overflow:hidden; }
-.taskSlot { overflow:hidden; }
-.logSlot  { overflow:hidden; border-top:1px solid var(--line); }
-.rightCol { overflow:hidden; background:var(--bg1); }
+.shell {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  background: var(--bg0);
+  border: 1px solid var(--line2);
+  overflow: hidden;
+}
+
+/* ── title bar ── */
+.titleBar {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  background: var(--bg1);
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+  cursor: grab;
+}
+.titleBar:active { cursor: grabbing; }
+
+.appName {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--green);
+  letter-spacing: .1em;
+}
+.titleSep { color: var(--line2); }
+.cpuBadge { font-size: 10px; color: var(--dim); }
+.memBadge { font-size: 10px; color: var(--dim); }
+.spacer   { flex: 1; }
+
+.winBtn {
+  background: none;
+  border: none;
+  color: var(--dim);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 0 3px;
+  line-height: 1;
+  border-radius: 2px;
+}
+.winBtn:hover { color: var(--text); background: var(--bg2); }
+
+/* ── layout C ── */
+.layout {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* left: 3 rows stacked */
+.leftCol {
+  display: grid;
+  grid-template-rows: auto 1fr 1fr;
+  border-right: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.slot {
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+}
+.slot:last-child { border-bottom: none; }
+
+/* right: task on top, agent below */
+.rightCol {
+  display: grid;
+  grid-template-rows: 220px 1fr;
+  overflow: hidden;
+}
+
+.taskSlot {
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.agentSlot {
+  overflow: hidden;
+}
+
+/* ── status bar ── */
+.statusBar {
+  height: 22px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  background: var(--bg2);
+  border-top: 1px solid var(--line);
+  flex-shrink: 0;
+  font-size: 10px;
+}
+
+.sbSep    { color: var(--line2); }
+.sbItem   { color: var(--dim); }
+.sbSpacer { flex: 1; }

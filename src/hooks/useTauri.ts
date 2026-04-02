@@ -88,7 +88,7 @@ export function useAgent() {
   const [error,        setError]        = useState<string | null>(null);
   const offRef = useRef<(() => void) | null>(null);
 
-  const send = useCallback(async (userText: string) => {
+  const send = useCallback(async (userText: string, vigilContext?: string) => {
     if (streaming || !userText.trim()) return;
     setError(null);
     const history: AgentMessage[] = [
@@ -137,7 +137,7 @@ export function useAgent() {
     );
 
     try {
-      await invoke("agent_chat", { request: { messages: history } });
+      await invoke("agent_chat", { request: { messages: history, vigil_context: vigilContext ?? null } });
     } catch (err) {
       const msg = String(err);
       setError(msg);
@@ -187,10 +187,48 @@ export function useConfig() {
   return { config, saving, saved, save };
 }
 
-// ── window ────────────────────────────────────────────────────────────────────
+export interface ExportResult {
+  markdown:    string;
+  llm_context: string;
+}
 
-async function inv(cmd: string) {
-  if (!IS_TAURI) return;
+export interface TaskForExport {
+  id:      number;
+  text:    string;
+  done:    boolean;
+  list:    string;
+  doneAt?: string;
+}
+
+// ── useExport ─────────────────────────────────────────────────────────────────
+
+export function useExport() {
+  const [exporting, setExporting] = useState(false);
+
+  const exportSnapshot = async (tasks: TaskForExport[]): Promise<ExportResult | null> => {
+    setExporting(true);
+    try {
+      if (!IS_TAURI) {
+        // browser mock
+        const md = `# vigil snapshot\n_${new Date().toLocaleString()}_\n\n## system\n- cpu ~30%  mem ~60%\n\n## tasks\n**today**\n${tasks.filter(t=>t.list==="today"&&!t.done).map(t=>`- [ ] ${t.text}`).join("\n")}\n`;
+        return { markdown: md, llm_context: `[vigil context]\ntasks_today=[${tasks.filter(t=>t.list==="today"&&!t.done).map(t=>t.text).join("|")}]` };
+      }
+      const { invoke } = await import("@tauri-apps/api/core");
+      return await invoke<ExportResult>("vigil_export", { request: { tasks } });
+    } catch (e) {
+      console.error("export failed", e);
+      return null;
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  return { exporting, exportSnapshot };
+}
+
+// ── window ────────────────────────────────────────────────────────────────────
+async function inv(cmd: string) {  
+if (!IS_TAURI) return;
   const { invoke } = await import("@tauri-apps/api/core");
   await invoke(cmd);
 }

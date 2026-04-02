@@ -4,6 +4,7 @@ mod agent;
 mod config;
 mod infra;
 mod activity;
+mod export;
 
 use agent::{AgentMessage, Provider};
 use config::DashConfig;
@@ -168,10 +169,69 @@ fn get_day_summary(state: State<AppState>) -> activity::DaySummary {
     activity::day_summary(&events)
 }
 
-// ── agent command ─────────────────────────────────────────────────────────────
+// ── export command ────────────────────────────────────────────────────────────
 
 #[derive(Deserialize)]
-struct ChatRequest { messages: Vec<AgentMessage> }
+struct ExportRequest {
+    tasks: Vec<export::Task>,  // passed from frontend localStorage
+}
+
+#[derive(Serialize)]
+struct ExportResult {
+    markdown:    String,
+    llm_context: String,
+}
+
+#[tauri::command]
+async fn vigil_export(
+    request: ExportRequest,
+    state:   State<'_, AppState>,
+) -> Result<ExportResult, String> {
+    // gather all state
+    let (port, secret, services, log_path, roots) = {
+        let cfg = state.config.lock().unwrap();
+        (cfg.infra.clash_port, cfg.infra.clash_secret.clone(),
+         cfg.infra.wsl_services.clone(), cfg.infra.bot_log_path.clone(),
+         cfg.infra.watch_roots.clone())
+    };
+
+    let infra_snap = infra::snapshot(port, secret, services, log_path).await;
+
+    let mut repos: Vec<String> = roots.iter()
+        .flat_map(|r| activity::discover_repos(r))
+        .collect();
+    repos.dedup();
+    let events  = activity::collect_git_commits(&repos);
+    let summary = activity::day_summary(&events);
+
+    let (cpu, mem_pct, mem_used, mem_total) = {
+        let mut sys = state.sys.lock().unwrap();
+        sys.refresh_all();
+        let cpu       = sys.global_cpu_usage();
+        let used      = sys.used_memory()  as f32 / 1_073_741_824.0;
+        let total     = sys.total_memory() as f32 / 1_073_741_824.0;
+        let pct       = if total > 0.0 { used / total * 100.0 } else { 0.0 };
+        (cpu, pct, used, total)
+    };
+
+    let snap = export::build_snapshot(
+        cpu, mem_pct, mem_used, mem_total,
+        &infra_snap, &summary, &events, &request.tasks,
+    );
+
+    Ok(ExportResult {
+        markdown:    export::to_markdown(&snap),
+        llm_context: export::to_llm_context(&snap),
+    })
+}
+
+// ── agent command (with optional context injection) ───────────────────────────
+
+#[derive(Deserialize)]
+struct ChatRequest {
+    messages:       Vec<AgentMessage>,
+    vigil_context:  Option<String>,  // injected by frontend before sending
+}
 
 #[tauri::command]
 async fn agent_chat(
@@ -179,8 +239,18 @@ async fn agent_chat(
     app:     AppHandle,
     state:   State<'_, AppState>,
 ) -> Result<(), String> {
-    let cfg = state.config.lock().unwrap().agent.clone();
+    let mut cfg = state.config.lock().unwrap().agent.clone();
     drop(state);
+
+    // Prepend vigil context to system prompt so Claude is situationally aware
+    if let Some(ctx) = request.vigil_context {
+        let base_system = cfg.system.clone().unwrap_or_default();
+        cfg.system = Some(format!(
+            "{}\n\n---\n{}\n---",
+            base_system, ctx
+        ));
+    }
+
     agent::stream_chat(&app, &cfg, request.messages).await
 }
 
@@ -246,6 +316,7 @@ pub fn run() {
             drag_window, close_window, minimize_window,
             get_sys_stats, get_config, save_config,
             get_infra, get_activity, get_day_summary,
+            vigil_export,
             agent_chat,
         ])
         .setup(move |app| {

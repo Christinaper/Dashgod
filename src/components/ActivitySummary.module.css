@@ -1,0 +1,43 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 8px 10px;
+  flex-wrap: wrap;
+}
+
+.count {
+  font-size: 18px;
+  font-weight: 300;
+  color: var(--green);
+  letter-spacing: -.01em;
+  line-height: 1;
+}
+
+.sep {
+  font-size: 10px;
+  color: var(--dim);
+}
+
+.repos {
+  font-size: 11px;
+  color: var(--sub);
+}
+
+.time {
+  font-size: 10px;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.zero {
+  font-size: 10px;
+  color: var(--dim);
+  font-style: italic;
+}

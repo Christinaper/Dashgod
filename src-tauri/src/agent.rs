@@ -4,7 +4,7 @@
 // All providers are normalised to the same token-stream interface.
 // Front-end never knows which provider is active.
 
-use futures_util::StreamExt;
+use futures::StreamExt;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};

@@ -25,6 +25,6 @@ sysinfo = "0.31"
 tokio = { version = "1", features = ["full"] }
 chrono = "0.4"
 reqwest = { version = "0.12", features = ["json", "stream"] }
-futures-util = "0.3"
+futures = { version = "0.3", features = ["executor"] }
 keyring = "2"
 dirs-next = "2"
